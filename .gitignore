@@ -1,0 +1,6 @@
+.venv/
+.venv
+__pycache__/
+build/
+elgamal_gui.py
+elgamal_pro.py

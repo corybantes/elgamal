@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElGamal Cryptosystem Simulator</title>
+    <style>
+        :root {
+            --primary: #3a86ff;
+            --bg-main: #f8f9fa;
+            --bg-card: #ffffff;
+            --text-main: #2b2d42;
+            --text-light: #6c757d;
+            --terminal-bg: #1e1e1e;
+            --terminal-fg: #4af626;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: var(--bg-card);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 30px;
+            box-sizing: border-box;
+        }
+
+        h1 { margin-top: 0; color: var(--text-main); text-align: center; }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #e9ecef;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom: 3px solid var(--primary);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        input[type="text"], input[type="number"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-family: 'Consolas', monospace;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        
+        textarea { resize: vertical; }
+
+        button.primary-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        button.primary-btn:hover { background-color: #2563eb; }
+
+        .terminal {
+            background-color: var(--terminal-bg);
+            color: var(--terminal-fg);
+            font-family: 'Consolas', monospace;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 20px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            min-height: 150px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 14px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .tab-btn { flex: 1; text-align: center; padding: 10px; font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>ElGamal Web Simulator</h1>
+    
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(event, 'keygen')">Phase 1: Key Gen</button>
+        <button class="tab-btn" onclick="switchTab(event, 'encrypt')">Phase 2: Encrypt</button>
+        <button class="tab-btn" onclick="switchTab(event, 'decrypt')">Phase 3: Decrypt</button>
+    </div>
+
+    <div id="keygen" class="tab-content active">
+        <div class="grid-2">
+            <div class="form-group">
+                <label>Prime (p):</label>
+                <textarea id="kg-p" rows="2" placeholder="Leave blank to auto-generate (e.g., 467)"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Generator (g):</label>
+                <input type="text" id="kg-g" placeholder="e.g., 2">
+            </div>
+        </div>
+        <button class="primary-btn" onclick="runKeyGen()">Generate Cryptographic Identity</button>
+        <div class="terminal" id="term-keygen">System ready... Waiting for Key Generation.</div>
+    </div>
+
+    <div id="encrypt" class="tab-content">
+        <div class="form-group">
+            <label>Secret Message:</label>
+            <textarea id="enc-msg" rows="2" placeholder="Type your message here">Hello World</textarea>
+        </div>
+        <div class="grid-2">
+            <div class="form-group">
+                <label>Receiver's Public Key (y):</label>
+                <textarea id="enc-y" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Shared Prime (p):</label>
+                <textarea id="enc-p" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Generator (g):</label>
+                <input type="text" id="enc-g">
+            </div>
+            <div class="form-group">
+                <label>Random Key (k) [Optional]:</label>
+                <input type="text" id="enc-k" placeholder="Leave blank to auto-generate">
+            </div>
+        </div>
+        <button class="primary-btn" onclick="runEncrypt()">Lock & Encrypt</button>
+        <div class="terminal" id="term-encrypt">Waiting for Encryption parameters...</div>
+    </div>
+
+    <div id="decrypt" class="tab-content">
+        <div class="grid-2">
+            <div class="form-group">
+                <label>Ciphertext 1 (C1):</label>
+                <textarea id="dec-c1" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Ciphertext 2 (C2):</label>
+                <textarea id="dec-c2" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Private Key (x):</label>
+                <textarea id="dec-x" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Shared Prime (p):</label>
+                <textarea id="dec-p" rows="2"></textarea>
+            </div>
+        </div>
+        <button class="primary-btn" onclick="runDecrypt()">Unlock & Decrypt</button>
+        <div class="terminal" id="term-decrypt">Waiting for Ciphertext...</div>
+    </div>
+</div>
+
+<script>
+    // --- UI LOGIC ---
+    function switchTab(evt, tabId) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        evt.currentTarget.classList.add('active');
+    }
+
+    // --- BIGINT MATH HELPERS ---
+    
+    // Modular Exponentiation: (base^exp) % mod
+    function modPow(base, exp, mod) {
+        let res = 1n;
+        base = BigInt(base) % BigInt(mod);
+        exp = BigInt(exp);
+        while (exp > 0n) {
+            if (exp % 2n === 1n) res = (res * base) % BigInt(mod);
+            exp = exp / 2n;
+            base = (base * base) % BigInt(mod);
+        }
+        return res;
+    }
+
+    // Extended Euclidean Algorithm for Modular Inverse
+    function modInverse(a, m) {
+        let m0 = BigInt(m), y = 0n, x = 1n;
+        let bigA = BigInt(a);
+        if (m0 === 1n) return 0n;
+        while (bigA > 1n) {
+            let q = bigA / m0;
+            let t = m0;
+            m0 = bigA % m0;
+            bigA = t;
+            t = y;
+            y = x - q * y;
+            x = t;
+        }
+        if (x < 0n) x += BigInt(m);
+        return x;
+    }
+
+    // Generate random BigInt up to a max value
+    function getRandomBigInt(max) {
+        max = BigInt(max);
+        let hexString = max.toString(16);
+        let randomHex = '';
+        for (let i = 0; i < hexString.length; i++) {
+            randomHex += Math.floor(Math.random() * 16).toString(16);
+        }
+        let res = BigInt('0x' + randomHex);
+        return (res % (max - 2n)) + 2n; // Ensure it's between 2 and max-1
+    }
+
+    // Text to BigInt
+    function textToBigInt(text) {
+        let hex = '';
+        for (let i = 0; i < text.length; i++) {
+            hex += text.charCodeAt(i).toString(16).padStart(2, '0');
+        }
+        return BigInt('0x' + hex);
+    }
+
+    // BigInt to Text
+    function bigIntToText(bigInt) {
+        let hex = bigInt.toString(16);
+        if (hex.length % 2 !== 0) hex = '0' + hex;
+        let str = '';
+        for (let i = 0; i < hex.length; i += 2) {
+            str += String.fromCharCode(parseInt(hex.substr(i, 2), 16));
+        }
+        return str;
+    }
+
+    // Generate a simple prime (for demo purposes if user leaves blank)
+    // Note: Generating true 1024-bit primes in JS requires complex libraries. 
+    // We use a small safe prime for default fallback.
+    const DEFAULT_P = 467n; 
+    const DEFAULT_G = 2n;
+
+    // --- CRYPTO LOGIC ---
+
+    function runKeyGen() {
+        const t0 = performance.now();
+        const term = document.getElementById('term-keygen');
+        
+        try {
+            let p_input = document.getElementById('kg-p').value.trim();
+            let g_input = document.getElementById('kg-g').value.trim();
+            
+            let p = p_input ? BigInt(p_input) : DEFAULT_P;
+            let g = g_input ? BigInt(g_input) : DEFAULT_G;
+            
+            let x = getRandomBigInt(p - 1n); // Private key
+            let y = modPow(g, x, p);         // Public key
+
+            // Auto-fill Phase 2 and 3 inputs for convenience
+            document.getElementById('enc-y').value = y.toString();
+            document.getElementById('enc-p').value = p.toString();
+            document.getElementById('enc-g').value = g.toString();
+            document.getElementById('dec-x').value = x.toString();
+            document.getElementById('dec-p').value = p.toString();
+
+            const t1 = performance.now();
+            term.innerHTML = `[*] 1. PRIME SELECTION (p):\n    p = ${p}\n\n` +
+                             `[*] 2. GENERATOR SELECTION (g):\n    g = ${g}\n\n` +
+                             `[*] 3. PRIVATE KEY GENERATION (x):\n    x = ${x}\n\n` +
+                             `[*] 4. PUBLIC KEY COMPUTATION (y):\n    y = (g^x) mod p\n    y = ${y}\n\n` +
+                             `[+] KEY GENERATION COMPLETED IN: ${(t1 - t0).toFixed(2)} ms.`;
+        } catch (e) {
+            term.innerHTML = `[!] ERROR: Ensure p and g are valid integers.\n${e.message}`;
+        }
+    }
+
+    function runEncrypt() {
+        const t0 = performance.now();
+        const term = document.getElementById('term-encrypt');
+        
+        try {
+            let msg = document.getElementById('enc-msg').value;
+            let y = BigInt(document.getElementById('enc-y').value.trim());
+            let p = BigInt(document.getElementById('enc-p').value.trim());
+            let g = BigInt(document.getElementById('enc-g').value.trim());
+            let k_input = document.getElementById('enc-k').value.trim();
+
+            if (!msg) throw new Error("Message cannot be empty.");
+
+            let m_int = textToBigInt(msg);
+            if (m_int >= p) {
+                throw new Error(`Message integer (${m_int}) is larger than prime p (${p}). Shorten the message or use a larger prime.`);
+            }
+
+            let k = k_input ? BigInt(k_input) : getRandomBigInt(p - 1n);
+
+            let c1 = modPow(g, k, p);
+            let c2 = (m_int * modPow(y, k, p)) % p;
+
+            // Auto-fill Phase 3
+            document.getElementById('dec-c1').value = c1.toString();
+            document.getElementById('dec-c2').value = c2.toString();
+
+            const t1 = performance.now();
+            term.innerHTML = `[*] 1. TEXT MAPPED TO INTEGER:\n    M = ${m_int}\n\n` +
+                             `[*] 2. CALCULATING CIPHERTEXT 1:\n    C1 = (g^k) mod p\n    C1 = ${c1}\n\n` +
+                             `[*] 3. CALCULATING CIPHERTEXT 2:\n    C2 = (M * y^k) mod p\n    C2 = ${c2}\n\n` +
+                             `[+] ENCRYPTION COMPLETED IN: ${(t1 - t0).toFixed(2)} ms.`;
+        } catch (e) {
+            term.innerHTML = `[!] ENCRYPTION ERROR:\n${e.message}`;
+        }
+    }
+
+    function runDecrypt() {
+        const t0 = performance.now();
+        const term = document.getElementById('term-decrypt');
+        
+        try {
+            let c1 = BigInt(document.getElementById('dec-c1').value.trim());
+            let c2 = BigInt(document.getElementById('dec-c2').value.trim());
+            let x = BigInt(document.getElementById('dec-x').value.trim());
+            let p = BigInt(document.getElementById('dec-p').value.trim());
+
+            let s = modPow(c1, x, p); // Shared secret
+            let s_inv = modInverse(s, p); // Modular inverse
+            let m_int = (c2 * s_inv) % p; // Recover integer
+            
+            let dec_msg = bigIntToText(m_int);
+
+            const t1 = performance.now();
+            term.innerHTML = `[*] 1. CALCULATING SHARED SECRET (S):\n    S = (C1^x) mod p\n    S = ${s}\n\n` +
+                             `[*] 2. CALCULATING MODULAR INVERSE (S^-1):\n    S^-1 mod p = ${s_inv}\n\n` +
+                             `[*] 3. RECOVERING INTEGER MESSAGE (M):\n    M = (C2 * S^-1) mod p\n    M = ${m_int}\n\n` +
+                             `[*] 4. UNPACKING INTEGER TO TEXT:\n    '${dec_msg}'\n\n` +
+                             `[+] DECRYPTION COMPLETED IN: ${(t1 - t0).toFixed(2)} ms.`;
+        } catch (e) {
+            term.innerHTML = `[!] DECRYPTION ERROR:\n${e.message}\nMake sure all inputs are valid integers.`;
+        }
+    }
+</script>
+
+</body>
+</html>
